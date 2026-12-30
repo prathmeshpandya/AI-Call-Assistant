@@ -1,6 +1,6 @@
 // Wires socket, microphone and player together and exposes UI state.
 
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { AudioCapture, MicPermissionError } from "../services/audioCapture";
 import { AudioPlayer } from "../services/audioPlayer";
 import { VoiceSocket, type ConnectionStatus } from "../services/voiceSocket";
@@ -147,7 +147,10 @@ function applyServerEvent(s: VoiceUiState, ev: ServerEvent): VoiceUiState {
   }
 }
 
+const HEADPHONES_KEY = "voice.headphones";
+
 export function useVoiceAssistant() {
+  const [headphones, setHeadphonesState] = useState(() => localStorage.getItem(HEADPHONES_KEY) === "1");
   const [state, dispatch] = useReducer(reducer, initial);
   const socketRef = useRef<VoiceSocket | null>(null);
   const captureRef = useRef<AudioCapture | null>(null);
@@ -213,7 +216,7 @@ export function useVoiceAssistant() {
       await capture.start({
         onFrame: (pcm) => socket.sendAudio(pcm),
         onLevel: (level) => dispatch({ type: "level", level }),
-      });
+      }, headphones);
       captureRef.current = capture;
       socket.send({ type: "start" });
       dispatch({ type: "mic", on: true });
@@ -221,7 +224,7 @@ export function useVoiceAssistant() {
       const message = err instanceof MicPermissionError ? err.message : `Audio setup failed: ${(err as Error).message}`;
       dispatch({ type: "error", stage: "microphone", code: "mic_error", message });
     }
-  }, []);
+  }, [headphones]);
 
   const stopMic = useCallback(async () => {
     socketRef.current?.send({ type: "stop" });
@@ -243,7 +246,11 @@ export function useVoiceAssistant() {
   }, []);
 
   const setVoice = useCallback((voice: string) => socketRef.current?.send({ type: "set_voice", voice }), []);
+  const setHeadphones = useCallback((on: boolean) => {
+    localStorage.setItem(HEADPHONES_KEY, on ? "1" : "0");
+    setHeadphonesState(on);
+  }, []);
   const dismissError = useCallback((id: number) => dispatch({ type: "dismiss", id }), []);
 
-  return { state, startMic, stopMic, interrupt, newConversation, setVoice, dismissError };
+  return { state, startMic, stopMic, interrupt, newConversation, setVoice, headphones, setHeadphones, dismissError };
 }

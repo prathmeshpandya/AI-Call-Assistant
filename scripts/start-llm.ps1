@@ -13,6 +13,10 @@ $llmDir = Join-Path $PSScriptRoot "..\llm"
 $exe = Join-Path $llmDir "llama.cpp\llama-server.exe"
 if (-not (Test-Path $exe)) { throw "llama-server.exe not found. Run scripts\setup-llm.ps1 first." }
 if (-not $ModelFile) {
+    # Prefer the default model; fall back to the newest .gguf if it is not installed.
+    $ModelFile = (Get-ChildItem $llmDir -Filter Qwen3-4B*.gguf | Select-Object -First 1).FullName
+}
+if (-not $ModelFile) {
     $ModelFile = (Get-ChildItem $llmDir -Filter *.gguf | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
 }
 if (-not $ModelFile -or -not (Test-Path $ModelFile)) { throw "No .gguf model found. Run scripts\setup-llm.ps1 or pass -ModelFile." }

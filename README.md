@@ -14,7 +14,7 @@ A local-first, real-time voice assistant: you speak, a **small language model ru
 
 | Area | State |
 |---|---|
-| Mic capture → 16 kHz PCM → WebSocket | ✅ Implemented. Worklet resampling verified in a browser; **real-mic test pending on your machine** |
+| Mic capture → 16 kHz PCM → WebSocket | ✅ Full browser path verified in Chrome with recorded speech as the microphone (2026-12-30); a test with a real voice is still open |
 | Streaming STT + VAD + end-of-turn | ✅ Verified end-to-end with real models (synthetic speech input) |
 | LLM streaming (llama-server + Qwen3-4B) | ✅ Verified end-to-end; cancellation confirmed in the llama-server log |
 | Sentence-level TTS streaming | ✅ Verified end-to-end; measured below |
@@ -34,13 +34,17 @@ These come from `tools/e2e_smoke.py`: real VAD, STT, LLM and TTS, with synthetic
 | **End of speech → first audio playing** | **3.2 s** | **2.0 s** |
 | Gaps between sentences | 0.2 s total | 2.1 s after a one-word "Sure!", then none |
 
+The full path through Chrome, measured on 2026-12-30 while the assistant was interrupted once: 2.9 s from end of speech to playback.
+
+**Interruptions and echo cancellation:** the browser's echo cancellation distorted the user's voice while the assistant was speaking. The same spoken sentence ("No wait, tell me about Paris instead") was understood in 3 of 3 runs with it off (only "wait" was written as "weight"), and in none of the 4 runs with it on that were compared. That is why the UI has an **I use headphones** option.
+
 LLM speed on this CPU is about 9–10 tokens/s for generation and about 40 tokens/s for prompt processing. The system prompt is cached after warm-up. The biggest remaining cost is LLM generation; see [docs/architecture.md](docs/architecture.md) for options.
 
 ## Requirements
 
 - Windows 10/11, **Python 3.12**, **Node.js 20+**, Git
 - About 2 GB of disk for the speech models, plus 1–3 GB for the LLM
-- A microphone. **Headphones are recommended**, so the assistant doesn't hear itself and interrupt.
+- A microphone. **Headphones are recommended**, so the assistant doesn't hear itself and interrupt. Tick **I use headphones** in the UI then: it turns the browser's echo cancellation off, which otherwise distorts your voice while the assistant is speaking.
 - Chrome or Edge (tested target)
 
 ## 1. Get the models (one time)
@@ -68,13 +72,19 @@ powershell -ExecutionPolicy Bypass -File scripts\setup-llm.ps1 -Model qwen3-4b
 
 All three repos and licenses were checked on Hugging Face on 2026-10-27. Speed on your CPU hasn't been measured yet.
 
+After the one-time setup of all parts below, one command starts everything:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1
+```
+
 ## 2. Start the LLM server (terminal 1)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\start-llm.ps1
 ```
 
-This serves the newest `.gguf` in `.\llm` on `http://127.0.0.1:8080` under the alias `local-slm`, which matches `LLM_MODEL`. Check it:
+This serves Qwen3-4B from `.\llm` (or the newest other `.gguf` if it is not installed; pass `-ModelFile` to choose one) on `http://127.0.0.1:8080` under the alias `local-slm`, which matches `LLM_MODEL`. Check it:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8080/v1/models

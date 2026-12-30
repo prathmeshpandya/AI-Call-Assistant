@@ -13,7 +13,7 @@ export class AudioCapture {
   private node: AudioWorkletNode | null = null;
   private source: MediaStreamAudioSourceNode | null = null;
 
-  async start(cb: CaptureCallbacks): Promise<void> {
+  async start(cb: CaptureCallbacks, headphones = false): Promise<void> {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new MicPermissionError("This browser does not support microphone capture (needs HTTPS or localhost).");
     }
@@ -21,8 +21,9 @@ export class AudioCapture {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
-          // Echo cancellation reduces the assistant's own voice leaking into the mic (headphones are still best).
-          echoCancellation: true,
+          // With speakers, echo cancellation keeps the assistant's own voice out of the mic. It also
+          // damages the user's voice while both talk, so it is off when the user wears headphones.
+          echoCancellation: !headphones,
           noiseSuppression: true,
           autoGainControl: true,
         },

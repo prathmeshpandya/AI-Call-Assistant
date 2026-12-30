@@ -2,10 +2,10 @@ import { useVoiceAssistant } from "./hooks/useVoiceAssistant";
 import { Controls, StatusIndicator } from "./components/Controls";
 import { ConversationView, LiveTranscript } from "./components/Conversation";
 import { Diagnostics } from "./components/Diagnostics";
-import { ErrorBanner, VoiceSettings } from "./components/Settings";
+import { ErrorBanner, MicSettings, VoiceSettings } from "./components/Settings";
 
 export default function App() {
-  const { state, startMic, stopMic, interrupt, newConversation, setVoice, dismissError } = useVoiceAssistant();
+  const { state, startMic, stopMic, interrupt, newConversation, setVoice, headphones, setHeadphones, dismissError } = useVoiceAssistant();
   const assistantBusy = state.state === "thinking" || state.state === "speaking" || state.playing;
 
   return (
@@ -39,6 +39,7 @@ export default function App() {
             session={state.session}
             rtt={state.lastRttMs}
           />
+          <MicSettings headphones={headphones} micOn={state.micOn} onChange={setHeadphones} />
           <VoiceSettings voices={state.ready?.voices ?? []} voice={state.voice} onChange={setVoice} />
         </aside>
       </main>

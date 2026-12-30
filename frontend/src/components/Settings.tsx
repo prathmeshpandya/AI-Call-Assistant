@@ -1,5 +1,21 @@
 import type { UiError } from "../hooks/useVoiceAssistant";
 
+export function MicSettings({ headphones, micOn, onChange }: { headphones: boolean; micOn: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <section className="panel settings">
+      <h2>Microphone</h2>
+      <label>
+        <input type="checkbox" checked={headphones} disabled={micOn} onChange={(e) => onChange(e.target.checked)} /> I use
+        headphones
+      </label>
+      <p className="muted small">
+        Turns the browser's echo cancellation off, so interruptions are understood better. Keep it unchecked with speakers.
+        Change it before you start the conversation.
+      </p>
+    </section>
+  );
+}
+
 export function VoiceSettings({ voices, voice, onChange }: { voices: string[]; voice: string; onChange: (v: string) => void }) {
   if (voices.length === 0) return null;
   return (
